@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบติดตามการทำเวรประจำวัน</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts: MN SASHIMI New (ใช้ตัวอักษรไทยที่ใกล้เคียง) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sriracha&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Sriracha', cursive, sans-serif;
+            background-color: #f1f8e9; /* Pastel Green */
+            color: #4CAF50;
+        }
+        .navbar {
+            background-color: #e8f5e9; /* Lighter Pastel Green */
+        }
+        .container-main {
+            padding: 2rem;
+            max-width: 900px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+        }
+        .btn-primary {
+            background-color: #66bb6a; /* Green */
+            border-color: #66bb6a;
+            color: #ffffff;
+            border-radius: 10px;
+        }
+        .btn-primary:hover {
+            background-color: #4CAF50;
+            border-color: #4CAF50;
+        }
+        .form-control, .form-select {
+            border-radius: 10px;
+        }
+        h1, h2, h3, .nav-link, .btn {
+            font-family: 'Sriracha', cursive, sans-serif;
+        }
+        .duty-card {
+            border-left: 5px solid #a5d6a7; /* Border for duties */
+        }
+        .duty-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container-fluid">
+            <a class="navbar-brand text-success" href="#">ระบบติดตามการทำเวร</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <span id="user-display" class="nav-link text-success d-none"></span>
+                    </li>
+                    <li class="nav-item">
+                        <button id="logout-btn" class="btn btn-outline-success d-none">ออกจากระบบ</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container-main">
+
+        <!-- Auth Page (Login & Signup) -->
+        <div id="auth-page" class="d-flex flex-column align-items-center justify-content-center vh-100">
+            <div class="card p-4 shadow-lg" style="width: 100%; max-width: 400px;">
+                <h2 id="auth-title" class="text-center mb-4">เข้าสู่ระบบ</h2>
+                <form id="auth-form">
+                    <div class="mb-3">
+                        <label for="email-input" class="form-label">อีเมล</label>
+                        <input type="email" class="form-control" id="email-input" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password-input" class="form-label">รหัสผ่าน</label>
+                        <input type="password" class="form-control" id="password-input" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" id="auth-submit-btn">เข้าสู่ระบบ</button>
+                </form>
+                <div class="text-center mt-3">
+                    <a href="#" id="toggle-auth-link" class="text-success">ยังไม่มีบัญชี? สมัครสมาชิกที่นี่</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Duty Page -->
+        <div id="main-page" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="text-success">รายการทำเวร</h2>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#dutyModal">
+                    <i class="fas fa-plus-circle"></i> เพิ่มรายการเวร
+                </button>
+            </div>
+            <div id="duties-list" class="row">
+                <!-- Duty cards will be inserted here by JavaScript -->
+            </div>
+        </div>
+
+    </main>
+    
+    <!-- Duty Modal (Add/Edit) -->
+    <div class="modal fade" id="dutyModal" tabindex="-1" aria-labelledby="dutyModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="dutyModalLabel">เพิ่มรายการเวร</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="duty-form">
+                        <input type="hidden" id="duty-id-input">
+                        <div class="mb-3">
+                            <label for="duty-date" class="form-label">วันที่</label>
+                            <input type="date" class="form-control" id="duty-date" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="duty-tasks" class="form-label">หน้าที่</label>
+                            <textarea class="form-control" id="duty-tasks" rows="3" required placeholder="เช่น: กวาดพื้น, ลบกระดาน, จัดโต๊ะ"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="duty-members" class="form-label">สมาชิกที่รับผิดชอบ</label>
+                            <input type="text" class="form-control" id="duty-members" required placeholder="เช่น: สมชาย, สมหญิง">
+                        </div>
+                        <div class="mb-3">
+                            <label for="duty-photo" class="form-label">อัปโหลดรูปภาพรายงาน</label>
+                            <input type="file" class="form-control" id="duty-photo" accept="image/*">
+                            <div id="photo-preview-container" class="mt-2 d-none">
+                                <p class="mb-1">ตัวอย่างรูปภาพ:</p>
+                                <img id="photo-preview" class="img-fluid rounded" alt="รูปภาพตัวอย่าง">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                            <button type="submit" class="btn btn-primary" id="save-duty-btn">บันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom Alert/Notification Modal -->
+    <div class="modal fade" id="notificationModal" tabindex="-1" aria-labelledby="notificationModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="notificationModalLabel">ข้อความแจ้งเตือน</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="notificationMessage">
+                    <!-- Message content will be inserted here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">ตกลง</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS and Popper.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
+        import { getDatabase, ref, push, onValue, set, update, remove } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-database.js";
+        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-storage.js";
+
+        // Your web app's Firebase configuration (provided by user)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAigVmBsZH5kKXQY_QKgbiAIQuLH0iueXU",
+            authDomain: "clean-sa-e09b6.firebaseapp.com",
+            databaseURL: "https://clean-sa-e09b6-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "clean-sa-e09b6",
+            storageBucket: "clean-sa-e09b6.firebasestorage.app",
+            messagingSenderId: "875248920371",
+            appId: "1:875248920371:web:94ed4d3f2f3870f7dd4046",
+            measurementId: "G-ELTWQ78CDG"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        const storage = getStorage(app);
+
+        // --- UI Element References ---
+        const authPage = document.getElementById('auth-page');
+        const mainPage = document.getElementById('main-page');
+        const authForm = document.getElementById('auth-form');
+        const emailInput = document.getElementById('email-input');
+        const passwordInput = document.getElementById('password-input');
+        const authTitle = document.getElementById('auth-title');
+        const authSubmitBtn = document.getElementById('auth-submit-btn');
+        const toggleAuthLink = document.getElementById('toggle-auth-link');
+        const logoutBtn = document.getElementById('logout-btn');
+        const userDisplay = document.getElementById('user-display');
+        const dutiesList = document.getElementById('duties-list');
+        const dutyModal = new bootstrap.Modal(document.getElementById('dutyModal'));
+        const dutyForm = document.getElementById('duty-form');
+        const dutyDateInput = document.getElementById('duty-date');
+        const dutyTasksInput = document.getElementById('duty-tasks');
+        const dutyMembersInput = document.getElementById('duty-members');
+        const dutyIdInput = document.getElementById('duty-id-input');
+        const dutyPhotoInput = document.getElementById('duty-photo');
+        const photoPreview = document.getElementById('photo-preview');
+        const photoPreviewContainer = document.getElementById('photo-preview-container');
+        const notificationModal = new bootstrap.Modal(document.getElementById('notificationModal'));
+        const notificationMessage = document.getElementById('notificationMessage');
+        const saveDutyBtn = document.getElementById('save-duty-btn');
+
+        let isLoginState = true;
+
+        // --- Helper Function for Notification Modal ---
+        function showNotification(message) {
+            notificationMessage.textContent = message;
+            notificationModal.show();
+        }
+
+        // --- Authentication Logic ---
+        toggleAuthLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            isLoginState = !isLoginState;
+            if (isLoginState) {
+                authTitle.textContent = 'เข้าสู่ระบบ';
+                authSubmitBtn.textContent = 'เข้าสู่ระบบ';
+                toggleAuthLink.textContent = 'ยังไม่มีบัญชี? สมัครสมาชิกที่นี่';
+            } else {
+                authTitle.textContent = 'สมัครสมาชิก';
+                authSubmitBtn.textContent = 'สมัครสมาชิก';
+                toggleAuthLink.textContent = 'มีบัญชีแล้ว? เข้าสู่ระบบที่นี่';
+            }
+        });
+
+        authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = emailInput.value;
+            const password = passwordInput.value;
+
+            if (isLoginState) {
+                signInWithEmailAndPassword(auth, email, password)
+                    .then(() => {
+                        // Handled by onAuthStateChanged
+                    })
+                    .catch((error) => {
+                        showNotification(`การเข้าสู่ระบบล้มเหลว: ${error.message}`);
+                    });
+            } else {
+                createUserWithEmailAndPassword(auth, email, password)
+                    .then(() => {
+                        showNotification('สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบด้วยบัญชีที่สร้าง');
+                        isLoginState = true;
+                        authTitle.textContent = 'เข้าสู่ระบบ';
+                        authSubmitBtn.textContent = 'เข้าสู่ระบบ';
+                        toggleAuthLink.textContent = 'ยังไม่มีบัญชี? สมัครสมาชิกที่นี่';
+                    })
+                    .catch((error) => {
+                        showNotification(`การสมัครสมาชิกล้มเหลว: ${error.message}`);
+                    });
+            }
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            signOut(auth).catch((error) => {
+                showNotification(`การออกจากระบบล้มเหลว: ${error.message}`);
+            });
+        });
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                authPage.classList.add('d-none');
+                mainPage.classList.remove('d-none');
+                logoutBtn.classList.remove('d-none');
+                userDisplay.classList.remove('d-none');
+                userDisplay.textContent = `ยินดีต้อนรับ, ${user.email}`;
+                loadDuties();
+            } else {
+                authPage.classList.remove('d-none');
+                mainPage.classList.add('d-none');
+                logoutBtn.classList.add('d-none');
+                userDisplay.classList.add('d-none');
+                dutiesList.innerHTML = '';
+            }
+        });
+
+        // --- CRUD Logic (Realtime Database & Storage) ---
+        dutyForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const dutyId = dutyIdInput.value;
+            const date = dutyDateInput.value;
+            const tasks = dutyTasksInput.value;
+            const members = dutyMembersInput.value;
+            const photoFile = dutyPhotoInput.files[0];
+            
+            let photoUrl = '';
+            
+            saveDutyBtn.disabled = true;
+
+            // Handle photo upload if a file is selected
+            if (photoFile) {
+                const storageReference = storageRef(storage, `duty_photos/${Date.now()}_${photoFile.name}`);
+                try {
+                    await uploadBytes(storageReference, photoFile);
+                    photoUrl = await getDownloadURL(storageReference);
+                } catch (error) {
+                    showNotification(`การอัปโหลดรูปภาพล้มเหลว: ${error.message}`);
+                    saveDutyBtn.disabled = false;
+                    return;
+                }
+            } else if (photoPreview.src) {
+                // Keep the old photo if no new one is uploaded
+                photoUrl = photoPreview.src;
+            }
+
+            const dutyData = {
+                date: date,
+                tasks: tasks,
+                members: members,
+                photoUrl: photoUrl || null,
+                timestamp: new Date().toISOString()
+            };
+
+            if (dutyId) {
+                // Update existing duty
+                const dutyRef = ref(db, 'duties/' + dutyId);
+                update(dutyRef, dutyData)
+                    .then(() => {
+                        dutyModal.hide();
+                        showNotification('อัปเดตรายการเวรสำเร็จ');
+                    })
+                    .catch((error) => {
+                        showNotification(`การอัปเดตล้มเหลว: ${error.message}`);
+                    })
+                    .finally(() => {
+                        saveDutyBtn.disabled = false;
+                    });
+            } else {
+                // Create new duty
+                const newDutyRef = push(ref(db, 'duties'));
+                set(newDutyRef, dutyData)
+                    .then(() => {
+                        dutyModal.hide();
+                        showNotification('เพิ่มรายการเวรสำเร็จ');
+                        dutyForm.reset();
+                        photoPreviewContainer.classList.add('d-none');
+                    })
+                    .catch((error) => {
+                        showNotification(`การเพิ่มรายการล้มเหลว: ${error.message}`);
+                    })
+                    .finally(() => {
+                        saveDutyBtn.disabled = false;
+                    });
+            }
+        });
+
+        // Load duties in real-time
+        function loadDuties() {
+            const dutiesRef = ref(db, 'duties');
+            onValue(dutiesRef, (snapshot) => {
+                dutiesList.innerHTML = ''; // Clear the list
+                const duties = snapshot.val();
+                if (duties) {
+                    // Convert object to array and sort by date descending
+                    const dutyArray = Object.keys(duties).map(key => ({
+                        id: key,
+                        ...duties[key]
+                    })).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                    dutyArray.forEach((duty) => {
+                        const cardHtml = `
+                            <div class="col-md-6 col-lg-4 mb-4">
+                                <div class="card p-3 duty-card">
+                                    <h5 class="card-title text-success">${new Date(duty.date).toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h5>
+                                    <p class="card-text"><strong>หน้าที่:</strong> ${duty.tasks}</p>
+                                    <p class="card-text"><strong>สมาชิก:</strong> ${duty.members}</p>
+                                    ${duty.photoUrl ? `<a href="${duty.photoUrl}" target="_blank"><img src="${duty.photoUrl}" class="duty-image" alt="รูปภาพรายงานเวร"></a>` : ''}
+                                    <div class="d-flex justify-content-end mt-3">
+                                        <button class="btn btn-sm btn-info text-white me-2" onclick="editDuty('${duty.id}', '${duty.date}', '${duty.tasks}', '${duty.members}', '${duty.photoUrl || ''}')">แก้ไข</button>
+                                        <button class="btn btn-sm btn-danger" onclick="deleteDuty('${duty.id}')">ลบ</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        dutiesList.innerHTML += cardHtml;
+                    });
+                }
+            });
+        }
+
+        // Global functions for editing and deleting from HTML
+        window.editDuty = (id, date, tasks, members, photoUrl) => {
+            dutyIdInput.value = id;
+            dutyDateInput.value = date;
+            dutyTasksInput.value = tasks;
+            dutyMembersInput.value = members;
+            if (photoUrl) {
+                photoPreview.src = photoUrl;
+                photoPreviewContainer.classList.remove('d-none');
+            } else {
+                photoPreview.src = '';
+                photoPreviewContainer.classList.add('d-none');
+            }
+            dutyModal.show();
+        };
+
+        window.deleteDuty = (id) => {
+            if (confirm('คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้?')) {
+                const dutyRef = ref(db, 'duties/' + id);
+                remove(dutyRef)
+                    .then(() => {
+                        showNotification('ลบรายการเวรสำเร็จ');
+                    })
+                    .catch((error) => {
+                        showNotification(`การลบล้มเหลว: ${error.message}`);
+                    });
+            }
+        };
+
+        // Handle photo preview
+        dutyPhotoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    photoPreview.src = e.target.result;
+                    photoPreviewContainer.classList.remove('d-none');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                photoPreview.src = '';
+                photoPreviewContainer.classList.add('d-none');
+            }
+        });
+        
+    </script>
+</body>
+</html>
